@@ -6,6 +6,7 @@ import android.os.Looper
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.widget.FrameLayout
+import androidx.fragment.app.activityViewModels
 import com.example.myapplication.R
 import com.example.myapplication.classes.Bonus.Bonus
 import com.example.myapplication.classes.Bonus.TiltController
@@ -13,12 +14,14 @@ import com.example.myapplication.classes.Bugs.Bug
 import com.example.myapplication.classes.Bugs.EasyBug
 import com.example.myapplication.classes.Bugs.HardBug
 import com.example.myapplication.classes.Bugs.NormalBug
+import com.example.myapplication.classes.DataB.ViewModelData
 import com.example.myapplication.widget.GoldRateRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlin.getValue
 import kotlin.random.Random
 
 class GameBoard @JvmOverloads constructor(
@@ -27,6 +30,7 @@ class GameBoard @JvmOverloads constructor(
     defStyleAttr: Int = 0
 ) : FrameLayout(context, attrs, defStyleAttr) {
 
+    var gameViewModel: ViewModelData? = null
     var onScoreChanged: ((Int) -> Unit)? = null
     var onTimeChanged: ((Int) -> Unit)? = null
     var onGameFinished: (() -> Unit)? = null

@@ -14,17 +14,20 @@ import android.widget.SeekBar
 import android.widget.Spinner
 import android.widget.TextView
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
 import com.example.myapplication.R
 import com.example.myapplication.activity.MainActivity
+import com.example.myapplication.classes.DataB.ViewModelData
 import com.example.myapplication.classes.User
 import com.example.myapplication.classes.UserDao
 import com.example.myapplication.classes.DataBase
 import com.example.myapplication.classes.UserDB
 import kotlinx.coroutines.launch
+import kotlin.getValue
 
 class Registration : Fragment() {
-
+    val gameViewModel: ViewModelData by activityViewModels()
     private var selectedDay = 0
     private var selectedMonth = 0
     private var selectedYear = 0
@@ -139,11 +142,9 @@ class Registration : Fragment() {
 
             if (createdUser != null) {
                 outUser(view, createdUser)
+                gameViewModel.setUser(createdUser)
 
-                (requireActivity() as MainActivity).user = createdUser
-                (requireActivity() as MainActivity).settings.userDifficulty = createdUser.difficulty
-
-                val newUser = UserDB(//Заполняем данные
+                val newUser = UserDB(
                     name = createdUser.name,
                     gender = createdUser.gender,
                     course = createdUser.course,
@@ -153,7 +154,7 @@ class Registration : Fragment() {
                     birthDay = createdUser.birthDay,
                     zodiac = createdUser.zodiac,
                 )
-                dao.insertUser(newUser)// помещаем данные в таблицу
+                dao.insertUser(newUser)
 
                 view.findViewById<LinearLayout>(R.id.Linear).visibility = View.VISIBLE
                 (requireActivity() as MainActivity).showMenu()

@@ -7,11 +7,13 @@ import android.view.ViewGroup
 import android.widget.Button
 import android.widget.LinearLayout
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.myapplication.R
 import com.example.myapplication.activity.MainActivity
+import com.example.myapplication.classes.DataB.ViewModelData
 import com.example.myapplication.classes.DataBase
 import com.example.myapplication.classes.User
 import com.example.myapplication.classes.UserAdapter
@@ -20,7 +22,7 @@ import com.example.myapplication.classes.UserDao
 import kotlinx.coroutines.launch
 
 class Login : Fragment() {
-
+    val gameViewModel: ViewModelData by activityViewModels()
     private lateinit var dao: UserDao
     private lateinit var adapter: UserAdapter
     private lateinit var recycler: RecyclerView
@@ -33,7 +35,7 @@ class Login : Fragment() {
 
     companion object {
         private const val PAGE_SIZE = 20
-        private const val PRELOAD_DISTANCE = 5   // за сколько элементов до конца грузить следующую страницу
+        private const val PRELOAD_DISTANCE = 5
     }
 
     override fun onCreateView(
@@ -105,8 +107,9 @@ class Login : Fragment() {
             gender = u.gender,
             zodiac = u.zodiac
         )
-        activity.user = user
-        activity.settings.userDifficulty = user.difficulty
+
+        gameViewModel.setUser(user)
+
         activity.showMenu()
     }
 }

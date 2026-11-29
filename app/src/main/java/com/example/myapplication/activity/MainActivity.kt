@@ -18,8 +18,8 @@ import com.example.myapplication.fragment.Registration
 import com.example.myapplication.fragment.Records
 
 class MainActivity : AppCompatActivity() {
-    lateinit var user: User
-    var settings = SettingsGame(countBug = 10, speedGame = 100, timeRound = 30, 15, 1)
+    // lateinit var user: User
+    // var settings = SettingsGame(countBug = 10, speedGame = 100, timeRound = 30, 15, 1)
     private lateinit var mainLayout: View
 
 
@@ -69,46 +69,11 @@ class MainActivity : AppCompatActivity() {
     }
     fun showGame() {
         val gameFragment = Game()
-        gameFragment.settings = settings
-        gameFragment.user = user;
+//        gameFragment.settings = settings
+//        gameFragment.user = user;
 
         supportFragmentManager.beginTransaction()
             .replace(R.id.fragment_container, gameFragment)
             .commit()
-    }
-
-    fun updateSettingsCountBug(
-        countBug: Int = settings.countBug
-
-    ) {
-        settings = settings.copy(
-            countBug = countBug
-        )
-    }
-    fun updateSettingsSpeedGame(
-        speedGame: Int = settings.speedGame
-
-        ) {
-        settings = settings.copy(
-            speedGame = speedGame
-        )
-    }
-
-    fun updateSettingsBonusTime(
-        bonusTime: Int = settings.bonusTime
-
-    ) {
-        settings = settings.copy(
-            bonusTime = bonusTime
-        )
-    }
-
-    fun updateSettingsTimeRound(
-        timeRound: Int = settings.timeRound
-
-    ) {
-        settings = settings.copy(
-            timeRound = timeRound
-        )
     }
 }

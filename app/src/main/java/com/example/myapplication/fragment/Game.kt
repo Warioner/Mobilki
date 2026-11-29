@@ -14,16 +14,18 @@ import com.example.myapplication.classes.SettingsGame
 import androidx.activity.addCallback
 import com.example.myapplication.activity.MainActivity
 import android.content.Intent
+import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
+import com.example.myapplication.classes.DataB.ViewModelData
 import com.example.myapplication.classes.DataBase
 import com.example.myapplication.classes.RecordDB
 import com.example.myapplication.classes.User
 import com.example.myapplication.widget.GoldRateRepository
 import kotlinx.coroutines.launch
+import kotlin.getValue
 
 class Game : Fragment() {
-    lateinit var user: User
-    lateinit var settings: SettingsGame
+    val gameViewModel: ViewModelData by activityViewModels()
     private lateinit var gameBoard: GameBoard
     private lateinit var timeTextView: TextView
     private lateinit var scoreTextView: TextView
@@ -39,9 +41,10 @@ class Game : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-
-
+        var user = gameViewModel.getUser()
+        var settings = gameViewModel.getSettings()
         gameBoard = view.findViewById(R.id.gameBoard)
+        gameBoard.gameViewModel = gameViewModel
         timeTextView = view.findViewById(R.id.timeTextView)
         scoreTextView = view.findViewById(R.id.scoreTextView)
         exitButton = view.findViewById(R.id.exitButton)
@@ -92,7 +95,6 @@ class Game : Fragment() {
             exitButton.performClick()
         }
 
-        //startedAt = System.currentTimeMillis()
         gameBoard.start(settings)
     }
 
