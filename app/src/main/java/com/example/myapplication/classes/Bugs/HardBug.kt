@@ -2,21 +2,18 @@ package com.example.myapplication.classes.Bugs
 
 import android.content.Context
 import com.example.myapplication.classes.Bonus.TiltController
-import androidx.annotation.DrawableRes
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlin.random.Random
 
 class HardBug(
     context: Context,
-    initialX: Float,
-    initialY: Float,
-    size: Int,
-    speed: Float,
-    initialDead: Boolean,
-    points: Int,
-    imageRes: Int,
-    private val screamRes: Int ,
-) : Bug(context, initialX, initialY, size, speed, initialDead, points, imageRes, screamRes)  {
-    private enum class State{WALK, PAUSE, DASH}
+    data: BugData
+) : Bug(context, data) {
+
+    private enum class State { WALK, PAUSE, DASH }
+
     private var state = State.WALK
     private var stateFramesLeft = randomDuration(State.WALK)
     private var angle = Random.nextDouble() * 2.0 * Math.PI
@@ -24,21 +21,21 @@ class HardBug(
     init {
         updateVelocity()
     }
+
     override fun move(
         boardWidth: Int,
         boardHeight: Int,
         speedMultiplier: Float,
-        activeBonuses : BooleanArray
+        activeBonuses: BooleanArray
     ) {
-        if (dead) return
-        if (boardWidth <= size || boardHeight <= size) return
-        if(TiltController.enabled){
+        if (data.dead) return
+        if (boardWidth <= data.size || boardHeight <= data.size) return
+
+        if (TiltController.enabled) {
             applyTilt()
-        }
-        else {
+        } else {
             updateState()
             if (state == State.WALK) {
-                // плавное блуждание
                 angle += Random.nextDouble(-0.15, 0.15)
                 updateVelocity()
             }
@@ -49,16 +46,17 @@ class HardBug(
             State.PAUSE -> 0.5f
             State.DASH -> 2.5f
         }
-        val effectiveSpeed = speed * speedMultiplier.coerceAtLeast(0f) * stateSpeed
+        val effectiveSpeed = data.speed * speedMultiplier.coerceAtLeast(0f) * stateSpeed
 
-        x += vx * effectiveSpeed
-        y += vy * effectiveSpeed
+        data = data.copy(
+            x = data.x + data.vx * effectiveSpeed,
+            y = data.y + data.vy * effectiveSpeed
+        )
 
         applyBoundsAndDraw(boardWidth, boardHeight)
 
-        // после отскока базовый класс мог изменить vx/vy — синхронизируем угол
-        if (vx != 0f || vy != 0f) {
-            angle = Math.atan2(vy.toDouble(), vx.toDouble())
+        if (data.vx != 0f || data.vy != 0f) {
+            angle = atan2(data.vy.toDouble(), data.vx.toDouble())
         }
         view.rotation = Math.toDegrees(angle).toFloat() + 90f
     }
@@ -72,7 +70,6 @@ class HardBug(
             State.DASH -> State.WALK
         }
         if (state == State.DASH) {
-            // перед рывком резко выбираем новое направление
             angle = Random.nextDouble() * 2.0 * Math.PI
             updateVelocity()
         }
@@ -86,7 +83,9 @@ class HardBug(
     }
 
     private fun updateVelocity() {
-        vx = Math.cos(angle).toFloat()
-        vy = Math.sin(angle).toFloat()
+        data = data.copy(
+            vx = cos(angle).toFloat(),
+            vy = sin(angle).toFloat()
+        )
     }
 }

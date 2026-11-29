@@ -24,10 +24,11 @@ import com.example.myapplication.classes.UserDao
 import com.example.myapplication.classes.DataBase
 import com.example.myapplication.classes.UserDB
 import kotlinx.coroutines.launch
+import org.koin.androidx.viewmodel.ext.android.viewModel
 import kotlin.getValue
 
 class Registration : Fragment() {
-    val gameViewModel: ViewModelData by activityViewModels()
+    val gameViewModel: ViewModelData by viewModel()
     private var selectedDay = 0
     private var selectedMonth = 0
     private var selectedYear = 0
@@ -74,7 +75,7 @@ class Registration : Fragment() {
         val regex = Regex("^[a-zA-Zа-яА-ЯеЁ]+$")
         var flag = false
 
-        val foundUser = dao.getUserByName(nameText)// обратились к бд
+        val foundUser = dao.getUserByName(nameText)
         if (foundUser != null) {
             nameEt.error = "Имя пользователя уже занято!"
             flag = true

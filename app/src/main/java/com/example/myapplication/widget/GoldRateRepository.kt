@@ -18,11 +18,7 @@ interface CbrApi {
     ): retrofit2.Response<ResponseBody>
 }
 
-class GoldRateRepository {
-    private val api: CbrApi = Retrofit.Builder()
-        .baseUrl("http://www.cbr.ru/")
-        .build()
-        .create(CbrApi::class.java)
+class GoldRateRepository(private val api: CbrApi) {
 
     suspend fun loadRate(): Double {
         return try {

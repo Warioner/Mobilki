@@ -22,10 +22,11 @@ import com.example.myapplication.classes.RecordDB
 import com.example.myapplication.classes.User
 import com.example.myapplication.widget.GoldRateRepository
 import kotlinx.coroutines.launch
+import org.koin.androidx.viewmodel.ext.android.viewModel
 import kotlin.getValue
 
 class Game : Fragment() {
-    val gameViewModel: ViewModelData by activityViewModels()
+    val gameViewModel: ViewModelData by viewModel()
     private lateinit var gameBoard: GameBoard
     private lateinit var timeTextView: TextView
     private lateinit var scoreTextView: TextView
@@ -61,6 +62,7 @@ class Game : Fragment() {
         }
 
         gameBoard.onGameFinished = {
+            gameViewModel.setGameRun(false)
 
             viewLifecycleOwner.lifecycleScope.launch {
                 val db = DataBase.getDatabase(requireContext())
@@ -88,6 +90,7 @@ class Game : Fragment() {
         }
 
         exitButton.setOnClickListener {
+            gameViewModel.setGameRun(false)
             gameBoard.stop()
             onExit()
         }

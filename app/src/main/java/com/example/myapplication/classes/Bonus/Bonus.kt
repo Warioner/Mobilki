@@ -1,38 +1,26 @@
 package com.example.myapplication.classes.Bonus
 
 import android.content.Context
-import android.view.View
 import android.widget.FrameLayout
 import android.widget.ImageView
 
 class Bonus(
-    val context: Context,
-    val setActive: (Int) -> Unit,
-    val initialX: Float,
-    val initialY: Float,
-    val size: Int,
-    val duration: Int,
-    val imageRes: Int,
+    context: Context,
+    var data: BonusData,
+    val setActive: (Int) -> Unit
 ) {
-
-    var x: Float = initialX
-        protected set
-    var y: Float = initialY
-        protected set
 
     val view: ImageView = ImageView(context)
 
     init {
-        view.setImageResource(imageRes)
+        view.setImageResource(data.imageRes)
         view.scaleType = ImageView.ScaleType.FIT_CENTER
-        view.layoutParams = FrameLayout.LayoutParams(size, size)
-        view.translationX = x
-        view.translationY = y
+        view.layoutParams = FrameLayout.LayoutParams(data.size, data.size)
+        view.translationX = data.x
+        view.translationY = data.y
     }
 
-    fun activate(){
-        setActive(duration)
+    fun activate() {
+        setActive(data.duration)
     }
-
-
 }

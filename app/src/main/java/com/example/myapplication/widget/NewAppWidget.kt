@@ -15,10 +15,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.NumberFormat
 import java.util.Locale
+import org.koin.core.component.KoinComponent
+import org.koin.core.component.inject
 
-class GoldRateWidgetProvider : AppWidgetProvider() {
+class GoldRateWidgetProvider : AppWidgetProvider(), KoinComponent {
 
-    private val repository = GoldRateRepository()
+    private val repository: GoldRateRepository by inject()
 
     companion object {
         const val ACTION_REFRESH = "com.example.myapplication.widget.REFRESH_GOLD"

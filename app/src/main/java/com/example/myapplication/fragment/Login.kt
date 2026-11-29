@@ -20,9 +20,10 @@ import com.example.myapplication.classes.UserAdapter
 import com.example.myapplication.classes.UserDB
 import com.example.myapplication.classes.UserDao
 import kotlinx.coroutines.launch
+import org.koin.androidx.viewmodel.ext.android.viewModel
 
 class Login : Fragment() {
-    val gameViewModel: ViewModelData by activityViewModels()
+    val gameViewModel: ViewModelData by viewModel()
     private lateinit var dao: UserDao
     private lateinit var adapter: UserAdapter
     private lateinit var recycler: RecyclerView

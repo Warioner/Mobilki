@@ -6,11 +6,12 @@ import android.os.Looper
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.widget.FrameLayout
-import androidx.fragment.app.activityViewModels
 import com.example.myapplication.R
 import com.example.myapplication.classes.Bonus.Bonus
+import com.example.myapplication.classes.Bonus.BonusData
 import com.example.myapplication.classes.Bonus.TiltController
 import com.example.myapplication.classes.Bugs.Bug
+import com.example.myapplication.classes.Bugs.BugData
 import com.example.myapplication.classes.Bugs.EasyBug
 import com.example.myapplication.classes.Bugs.HardBug
 import com.example.myapplication.classes.Bugs.NormalBug
@@ -21,7 +22,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
-import kotlin.getValue
+import kotlin.math.max
 import kotlin.random.Random
 
 class GameBoard @JvmOverloads constructor(
@@ -54,6 +55,7 @@ class GameBoard @JvmOverloads constructor(
     private var running = false
     private var spawned = 0
     private var timeLeft = 0
+    private var bonusEndTime: Long = 0
 
     private val initialDelayMs = 1500L
     private var currentGoldPoints: Int = 1000
@@ -61,19 +63,48 @@ class GameBoard @JvmOverloads constructor(
     private data class BugConfig(
         val sizeDp: Int,
         val weight: Int,
-        val create: (x: Float, y: Float, sizePx: Int) -> Bug
+        val speed: Float,
+        val points: Int,
+        val imageRes: Int,
+        val screamRes: Int,
+        val create: (BugData) -> Bug
     )
 
+    private fun makeBugData(cfg: BugConfig, x: Float, y: Float, sizePx: Int): BugData =
+        BugData(
+            name = "",
+            photoResId = cfg.imageRes,
+            screamResId = cfg.screamRes,
+            x = x,
+            y = y,
+            size = sizePx,
+            speed = cfg.speed,
+            points = cfg.points
+        )
+
     private val bugConfigs = listOf(
-        BugConfig(128, 100) { x, y, s -> EasyBug(context, x, y, s, 15f, false, 15, R.drawable.booooss_niggersov, R.raw.scream) },
-        BugConfig(128, 100) { x, y, s -> EasyBug(context, x, y, s, 10f, false, 15, R.drawable.misha_bug, R.raw.scream) },
-        BugConfig(128, 100) { x, y, s -> NormalBug(context, x, y, s, 50f, false, 30, R.drawable.dimas_ladybug, R.raw.scream) },
-        BugConfig(128, 100) { x, y, s -> HardBug(context, x, y, s, 100f, false, 50, R.drawable.anton_pchelka, R.raw.scream) },
-        BugConfig(128, 100) { x, y, s -> HardBug(context, x, y, s, 100f, false, 50, R.drawable.katya_gus, R.raw.scream) },
-        BugConfig(128, 100) { x, y, s -> HardBug(context, x, y, s, 100f, false, 50, R.drawable.bog, R.raw.scream) }
+        BugConfig(128, 100, 15f, 15*-10000, R.drawable.booooss_gleb, R.raw.scream) {
+            EasyBug(context, it)
+        },
+        BugConfig(128, 100, 10f, 15*-10000, R.drawable.misha_bug, R.raw.scream) {
+            EasyBug(context, it)
+        },
+        BugConfig(128, 100, 50f, 30*-100, R.drawable.dimas_ladybug, R.raw.scream) {
+            NormalBug(context, it)
+        },
+        BugConfig(128, 100, 100f, 50*-100, R.drawable.anton_pchelka, R.raw.scream) {
+            HardBug(context, it)
+        },
+        BugConfig(128, 100, 100f, 50*-10, R.drawable.katya_gus, R.raw.scream) {
+            HardBug(context, it)
+        },
+        BugConfig(128, 100, 100f, 50*-10, R.drawable.bog, R.raw.scream) {
+            HardBug(context, it)
+        }
     )
-    private val goldBugConfig = BugConfig(128, 0) { x, y, s ->
-        HardBug(context, x, y, s, 10f, false, currentGoldPoints, R.drawable.gold, R.raw.scream)
+
+    private val goldBugConfig = BugConfig(128, 0, 10f, 0, R.drawable.gold, R.raw.scream) {
+        HardBug(context, it.copy(points = currentGoldPoints*-1000000))
     }
 
     private fun randomBugConfig(): BugConfig {
@@ -91,11 +122,15 @@ class GameBoard @JvmOverloads constructor(
     private data class BonusConfig(
         val sizeDp: Int,
         val weight: Int,
-        val create: (x: Float, y: Float, sizePx: Int) -> Bonus
+        val duration: Int,
+        val imageRes: Int,
+        val create: (BonusData) -> Bonus
     )
 
     private val bonusConfigs = listOf(
-        BonusConfig(16, 100) { x, y, size -> Bonus(context, { dur -> activateTiltBonus(dur) }, x, y, size, 15, R.drawable.anton) }
+        BonusConfig(16, 100, 15, R.drawable.anton) {
+            Bonus(context, it, { dur -> activateTiltBonus(dur) })
+        }
     )
 
     private fun randomBonusFactory(): BonusConfig {
@@ -121,6 +156,7 @@ class GameBoard @JvmOverloads constructor(
 
     private fun activateTiltBonus(duration: Int) {
         activeBonuses[0] = true
+        bonusEndTime = System.currentTimeMillis() + duration * 1000L  // <-- добавь
         TiltController.start(context)
         handler.removeCallbacks(tiltEndRunnable)
         handler.postDelayed(tiltEndRunnable, duration * 1000L)
@@ -137,9 +173,11 @@ class GameBoard @JvmOverloads constructor(
         override fun run() {
             if (!::settings.isInitialized) return
             running = true
+
             viewScope.launch {
-                val rate = GoldRateRepository().loadRate().toInt()
-                if (rate > 0) currentGoldPoints = rate
+                gameViewModel?.loadGoldRateToGame()
+
+                currentGoldPoints = gameViewModel?.currentGoldPoints ?: 1000
             }
 
             handler.post(frameRunnable)
@@ -166,6 +204,7 @@ class GameBoard @JvmOverloads constructor(
             handler.postDelayed(this, 10L)
         }
     }
+
     private val spawnRunnable = object : Runnable {
         override fun run() {
             if (!running) return
@@ -177,6 +216,7 @@ class GameBoard @JvmOverloads constructor(
             handler.postDelayed(this, delayMs)
         }
     }
+
     private val spawnGoldBugRunnable = object : Runnable {
         override fun run() {
             if (!running) return
@@ -204,6 +244,7 @@ class GameBoard @JvmOverloads constructor(
                 onGameFinished?.invoke()
                 return
             }
+            gameViewModel?.setTime(timeLeft)
             handler.postDelayed(this, 1000L)
         }
     }
@@ -213,26 +254,87 @@ class GameBoard @JvmOverloads constructor(
     }
 
     fun start(settings: SettingsGame) {
-        setSettings(settings)
-        stop()
-        removeAllViews()
+        if (gameViewModel?.getGameRun() == true) {
+
+            setSettings(settings)
+            points = gameViewModel?.score?.value ?: 0
+            timeLeft = gameViewModel?.time?.value ?: 0
+            spawned = gameViewModel?.spawned ?: 0
+            countBugs = settings.countBug.coerceAtLeast(0)
+
+            restoreFromViewModel()
+
+            onScoreChanged?.invoke(points)
+            onTimeChanged?.invoke(timeLeft)
+
+            handler.post(startGameRunnable)
+        } else {
+            setSettings(settings)
+            stop()
+            removeAllViews()
+            bugs.clear()
+            specialBugs.clear()
+            spawnedBonuses.clear()
+
+            for (i in activeBonuses.indices) {
+                activeBonuses[i] = false
+            }
+
+            points = 0
+            gameViewModel?.addPoints(points)
+            countBugs = settings.countBug.coerceAtLeast(0)
+            spawned = 0
+            timeLeft = settings.timeRound.coerceAtLeast(1)
+            running = false
+
+            gameViewModel?.clearGameState()
+            gameViewModel?.setGameRun(true)
+            gameViewModel?.setTime(timeLeft)
+
+            onScoreChanged?.invoke(points)
+            onTimeChanged?.invoke(timeLeft)
+            handler.postDelayed(startGameRunnable, initialDelayMs)
+        }
+    }
+
+    private fun restoreFromViewModel() {
+        val vm = gameViewModel ?: return
+
         bugs.clear()
         specialBugs.clear()
         spawnedBonuses.clear()
+        removeAllViews()
 
-        for (i in activeBonuses.indices) {
-            activeBonuses[i] = false
+        vm.bugsState.value.forEach { data ->
+            val bug = createBugFromData(data)
+            bugs.add(bug)
+            addView(bug.view)
         }
 
-        points = 0
-        countBugs = settings.countBug.coerceAtLeast(0)
-        spawned = 0
-        timeLeft = settings.timeRound.coerceAtLeast(1)
-        running = false
+        vm.specialBugsState.value.forEach { data ->
+            val bug = createBugFromData(data)
+            specialBugs.add(bug)
+            addView(bug.view)
+        }
 
-        onScoreChanged?.invoke(points)
-        onTimeChanged?.invoke(timeLeft)
-        handler.postDelayed(startGameRunnable, initialDelayMs)
+        vm.bonusesState.value.forEach { data ->
+            val bonus = Bonus(context, data, { dur -> activateTiltBonus(dur) })
+            spawnedBonuses.add(bonus)
+            addView(bonus.view)
+        }
+
+        val bonusTimeLeft = vm.getBonusTimeLeft()
+        if (bonusTimeLeft > 0) {
+            activateTiltBonus(bonusTimeLeft)
+        }
+    }
+
+    private fun createBugFromData(data: BugData): Bug {
+        return when (data.photoResId) {
+            R.drawable.booooss_gleb, R.drawable.misha_bug -> EasyBug(context, data)
+            R.drawable.dimas_ladybug -> NormalBug(context, data)
+            else -> HardBug(context, data)
+        }
     }
 
     fun stop() {
@@ -248,7 +350,8 @@ class GameBoard @JvmOverloads constructor(
         val sizePx = (cfg.sizeDp * density).toInt()
 
         val pos = getRandomPosition(sizePx) ?: return
-        val bug = cfg.create(pos.first, pos.second, sizePx)
+        val data = makeBugData(cfg, pos.first, pos.second, sizePx)
+        val bug = cfg.create(data)
 
         bugs.add(bug)
         addView(bug.view)
@@ -259,7 +362,8 @@ class GameBoard @JvmOverloads constructor(
         val sizePx = (goldBugConfig.sizeDp * density).toInt()
 
         val pos = getRandomPosition(sizePx) ?: return
-        val bug = goldBugConfig.create(pos.first, pos.second, sizePx)
+        val data = makeBugData(goldBugConfig, pos.first, pos.second, sizePx)
+        val bug = goldBugConfig.create(data)
 
         specialBugs.add(bug)
         addView(bug.view)
@@ -271,7 +375,14 @@ class GameBoard @JvmOverloads constructor(
         val sizePx = (64 * density).toInt()
 
         val pos = getRandomPosition(sizePx) ?: return
-        val bonus = factoryB.create(pos.first, pos.second, sizePx)
+        val data = BonusData(
+            x = pos.first,
+            y = pos.second,
+            size = sizePx,
+            duration = factoryB.duration,
+            imageRes = factoryB.imageRes
+        )
+        val bonus = factoryB.create(data)
 
         spawnedBonuses.add(bonus)
         addView(bonus.view)
@@ -285,8 +396,9 @@ class GameBoard @JvmOverloads constructor(
 
             for (i in specialBugs.indices.reversed()) {
                 val bug = specialBugs[i]
-                if (!bug.dead && bug.contains(event.x, event.y)) {
-                    points += bug.points
+                if (!bug.data.dead && bug.contains(event.x, event.y)) {
+                    points += bug.data.points
+                    gameViewModel?.addPoints(bug.data.points)
                     bug.markAsDead()
                     specialBugs.removeAt(i)
                     removeView(bug.view)
@@ -299,8 +411,9 @@ class GameBoard @JvmOverloads constructor(
             if (!hit) {
                 for (i in bugs.indices.reversed()) {
                     val bug = bugs[i]
-                    if (!bug.dead && bug.contains(event.x, event.y)) {
-                        points += bug.points
+                    if (!bug.data.dead && bug.contains(event.x, event.y)) {
+                        points += bug.data.points
+                        gameViewModel?.addPoints(bug.data.points)
                         bug.markAsDead()
                         spawned--
                         bugs.removeAt(i)
@@ -319,7 +432,9 @@ class GameBoard @JvmOverloads constructor(
                     val h = bonus.view.height.toFloat()
                     if (w <= 0f || h <= 0f) continue
 
-                    if (event.x in bonus.x..(bonus.x + w) && event.y in bonus.y..(bonus.y + h)) {
+                    if (event.x in bonus.data.x..(bonus.data.x + w) &&
+                        event.y in bonus.data.y..(bonus.data.y + h)
+                    ) {
                         spawnedBonuses.removeAt(i)
                         removeView(bonus.view)
                         bonus.activate()
@@ -330,7 +445,8 @@ class GameBoard @JvmOverloads constructor(
             }
 
             if (!hit) {
-                points -= 100 * (settings.userDifficulty + 1)
+                points -= 10000000 * (settings.userDifficulty + 1)
+                gameViewModel?.addPoints(-1 * 10000000  * (settings.userDifficulty + 1))
                 onScoreChanged?.invoke(points)
             }
             return true
@@ -343,6 +459,21 @@ class GameBoard @JvmOverloads constructor(
     }
 
     override fun onDetachedFromWindow() {
+        if (running) {
+            val remainingBonusTime = if (activeBonuses[0]) {
+                max(0, (bonusEndTime - System.currentTimeMillis()) / 1000).toInt()
+            } else {
+                0
+            }
+
+            gameViewModel?.saveGameState(
+                bugs = bugs.map { it.data },
+                specialBugs = specialBugs.map { it.data },
+                bonuses = spawnedBonuses.map { it.data },
+                spawned = spawned,
+                bonusTimeLeft = remainingBonusTime
+            )
+        }
         viewScope.cancel()
         stop()
         super.onDetachedFromWindow()

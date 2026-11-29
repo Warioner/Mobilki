@@ -4,7 +4,6 @@ import android.content.Context
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.ImageView
-import com.example.myapplication.R
 import com.example.myapplication.classes.Bonus.TiltController
 import com.example.myapplication.classes.SoundManager
 import kotlin.math.abs
@@ -12,70 +11,49 @@ import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.sin
 import kotlin.random.Random
-import androidx.annotation.DrawableRes
 
 abstract class Bug(
     context: Context,
-    initialX: Float,
-    initialY: Float,
-    size: Int,
-    speed: Float,
-    initialDead: Boolean,
-    points: Int,
-    imageRes: Int,
-    private val screamRes: Int ,
+    var data: BugData
 ) {
-    var x: Float = initialX
-        protected set
-    var y: Float = initialY
-        protected set
-    var dead: Boolean = initialDead
-        protected set
-
-    val size: Int = size
-    protected val speed: Float = speed
-    var points: Int = points
-
-    private var imageRes: Int = imageRes
-
     val view: ImageView = ImageView(context)
 
-    var rHitbox: Float = size / 2f * 1.5f
-
-    protected var vx = 0f
-    protected var vy = 0f
-    init {
-        view.setImageResource(imageRes)
-        view.scaleType = ImageView.ScaleType.FIT_CENTER
-        view.layoutParams = FrameLayout.LayoutParams(size, size)
-        view.translationX = x
-        view.translationY = y
-    }
-    fun setImage(res: Int) {
-        imageRes = res
-        view.setImageResource(res)
-    }
-    fun getImageRes(): Int = imageRes
-    fun markAsDead() {
-        dead = true
-        view.visibility = View.GONE
-    }
+    var rHitbox: Float = data.size / 2f * 1.5f
 
     private var lastScreamTime = 0L
+
+    init {
+        view.setImageResource(data.photoResId)
+        view.scaleType = ImageView.ScaleType.FIT_CENTER
+        view.layoutParams = FrameLayout.LayoutParams(data.size, data.size)
+        view.translationX = data.x
+        view.translationY = data.y
+    }
+
+    fun setImage(res: Int) {
+        view.setImageResource(res)
+    }
+
+    fun getImageRes(): Int = data.photoResId
+
+    fun markAsDead() {
+        data = data.copy(dead = true)
+        view.visibility = View.GONE
+    }
 
     fun scream() {
         val now = System.currentTimeMillis()
         if (now - lastScreamTime < 200) return
         lastScreamTime = now
-        val rate = 0.8f + (size % 5) * 0.1f
-        SoundManager.play(screamRes, volume = 0.6f, rate = rate)
+        val rate = 0.8f + (data.size % 5) * 0.1f
+        SoundManager.play(data.screamResId, volume = 0.6f, rate = rate)
     }
 
-    protected fun applyTilt() {
+    fun applyTilt() {
         if (!TiltController.enabled) return
 
-        vx += TiltController.ax * TILT_ACCEL
-        vy += TiltController.ay * TILT_ACCEL
+        var vx = data.vx + TiltController.ax * TILT_ACCEL
+        var vy = data.vy + TiltController.ay * TILT_ACCEL
 
         vx *= 0.99f
         vy *= 0.99f
@@ -85,26 +63,31 @@ abstract class Bug(
             vx = vx / len * MAX_TILT_SPEED
             vy = vy / len * MAX_TILT_SPEED
         }
+
+        data = data.copy(vx = vx, vy = vy)
     }
 
     fun restoreNormalSpeed() {
-        val len = hypot(vx, vy)
+        val len = hypot(data.vx, data.vy)
         if (len > 0.001f) {
-            vx /= len
-            vy /= len
+            data = data.copy(vx = data.vx / len, vy = data.vy / len)
         } else {
             val a = Random.nextDouble() * 2.0 * Math.PI
-            vx = cos(a).toFloat()
-            vy = sin(a).toFloat()
+            data = data.copy(vx = cos(a).toFloat(), vy = sin(a).toFloat())
         }
     }
-    protected fun applyBoundsAndDraw(boardWidth: Int, boardHeight: Int) {
-        val maxX = (boardWidth - size).toFloat()
-        val maxY = (boardHeight - size).toFloat()
 
-        // при наклоне удар о стенку гасит скорость -> жуки скапливаются в углу
+    protected fun applyBoundsAndDraw(boardWidth: Int, boardHeight: Int) {
+        val maxX = (boardWidth - data.size).toFloat()
+        val maxY = (boardHeight - data.size).toFloat()
+
         val bounce = if (TiltController.enabled) 0.3f else 1f
         var hardHit = false
+
+        var x = data.x
+        var y = data.y
+        var vx = data.vx
+        var vy = data.vy
 
         if (x <= 0f) {
             x = 0f
@@ -126,29 +109,32 @@ abstract class Bug(
             vy = -abs(vy) * bounce
         }
 
-        // кричим только при сильном ударе во время бонуса
         if (hardHit && TiltController.enabled) scream()
 
         view.translationX = x
         view.translationY = y
+
+        data = data.copy(x = x, y = y, vx = vx, vy = vy)
     }
-    open fun move(boardWidth: Int, boardHeight: Int, speedMultiplier: Float, activeBonuses: BooleanArray){
+
+    open fun move(boardWidth: Int, boardHeight: Int, speedMultiplier: Float, activeBonuses: BooleanArray) {
     }
 
     fun contains(touchX: Float, touchY: Float): Boolean {
-        if (dead) return false
+        if (data.dead) return false
 
-        val centerX = x + size / 2f
-        val centerY = y + size / 2f
+        val centerX = data.x + data.size / 2f
+        val centerY = data.y + data.size / 2f
 
         val dx = touchX - centerX
         val dy = touchY - centerY
 
         return dx * dx + dy * dy <= rHitbox * rHitbox
     }
+
     companion object {
-        const val TILT_ACCEL = 0.05f      // как быстро жуки разгоняются; подберите
-        const val MAX_TILT_SPEED = 3f     // максимум длины вектора направления
-        const val HIT_THRESHOLD = 0.8f    // порог "сильного удара" для крика
+        const val TILT_ACCEL = 0.05f
+        const val MAX_TILT_SPEED = 3f
+        const val HIT_THRESHOLD = 0.8f
     }
 }

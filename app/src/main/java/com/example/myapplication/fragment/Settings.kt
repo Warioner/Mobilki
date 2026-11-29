@@ -13,11 +13,12 @@ import androidx.fragment.app.activityViewModels
 import com.example.myapplication.activity.MainActivity
 import com.example.myapplication.R
 import com.example.myapplication.classes.DataB.ViewModelData
+import org.koin.androidx.viewmodel.ext.android.viewModel
 import kotlin.getValue
 
 
 class Settings : Fragment() {
-    val gameViewModel: ViewModelData by activityViewModels()
+    val gameViewModel: ViewModelData by viewModel()
 
 
     override fun onCreateView(
