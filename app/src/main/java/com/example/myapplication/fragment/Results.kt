@@ -28,14 +28,22 @@ class Results : Fragment(R.layout.results) {
 
         DailyQuests.init(requireContext())
         val st = DailyQuests.status()
+        android.util.Log.d("Quest", DailyQuests.debugDump())
 
         val tvQuest = view.findViewById<TextView>(R.id.tvQuest)
-        if (st.completed) {
-            tvQuest.text = "Задание на сегодняшний день выполнено!"
-            tvQuest.setTextColor(Color.rgb(46, 125, 50))      // зелёный
-        } else {
-            tvQuest.text = "Цель: ${st.quest.title}"
-            tvQuest.setTextColor(Color.rgb(211, 47, 47))      // красный
+        when {
+            st.completed -> {
+                tvQuest.text = "Задание на сегодняшний день выполнено!"
+                tvQuest.setTextColor(Color.rgb(46, 125, 50))
+            }
+            st.failed -> {
+                tvQuest.text = "Задание провалено: ${st.quest.title}"
+                tvQuest.setTextColor(Color.rgb(211, 47, 47))
+            }
+            else -> {
+                tvQuest.text = "Цель: ${st.quest.title}"
+                tvQuest.setTextColor(Color.rgb(211, 47, 47))
+            }
         }
 
         val earned = DailyQuests.coinsEarnedThisGame()

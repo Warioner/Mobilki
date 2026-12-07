@@ -296,6 +296,8 @@ object DailyQuests {
         checkCompletion()
     }
 
+    fun debugDump(): String = prefs.all.toString()
+
     // ---------- для интерфейса ----------
 
     fun status(): QuestStatus {
