@@ -11,6 +11,8 @@ import androidx.fragment.app.Fragment
 import com.example.myapplication.R
 import com.example.myapplication.activity.MainActivity
 import androidx.activity.addCallback
+import android.graphics.Color
+import com.example.myapplication.classes.Quest.DailyQuests
 class Results : Fragment(R.layout.results) {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -24,6 +26,26 @@ class Results : Fragment(R.layout.results) {
         view.findViewById<TextView>(R.id.tvDifficulty).text = "Сложность: $difficulty"
         view.findViewById<TextView>(R.id.tvScore).text = "Счёт: $score"
 
+        DailyQuests.init(requireContext())
+        val st = DailyQuests.status()
+
+        val tvQuest = view.findViewById<TextView>(R.id.tvQuest)
+        if (st.completed) {
+            tvQuest.text = "Задание на сегодняшний день выполнено!"
+            tvQuest.setTextColor(Color.rgb(46, 125, 50))      // зелёный
+        } else {
+            tvQuest.text = "Цель: ${st.quest.title}"
+            tvQuest.setTextColor(Color.rgb(211, 47, 47))      // красный
+        }
+
+        val earned = DailyQuests.coinsEarnedThisGame()
+        val rewardLine = when {
+            earned > 0 -> "Награда за задание: +$earned коинов"
+            st.completed -> "Награда за задание уже получена"
+            else -> "Награда за задание: ${st.quest.reward} коинов"
+        }
+        view.findViewById<TextView>(R.id.tvCoins).text =
+            "$rewardLine\nВсего коинов: ${DailyQuests.coins()}"
         view.findViewById<Button>(R.id.btnExit).setOnClickListener {
             (requireActivity() as MainActivity).showMenu()
         }

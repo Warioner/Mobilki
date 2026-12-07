@@ -34,6 +34,17 @@
         android:layout_marginTop="24dp"
         android:textSize="36sp"
         android:textStyle="bold" />
+    <TextView
+        android:id="@+id/tvQuest"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textSize="18sp" />
+
+    <TextView
+        android:id="@+id/tvCoins"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textSize="18sp" />
 
     <Button
         android:id="@+id/btnRecords"

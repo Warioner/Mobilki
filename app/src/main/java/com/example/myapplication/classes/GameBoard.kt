@@ -24,6 +24,8 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlin.math.max
 import kotlin.random.Random
+import com.example.myapplication.classes.Quest.DailyQuests
+import com.example.myapplication.classes.Quest.BugKind
 
 class GameBoard @JvmOverloads constructor(
     context: Context,
@@ -51,7 +53,7 @@ class GameBoard @JvmOverloads constructor(
 
     private val viewScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val handler = Handler(Looper.getMainLooper())
-
+    init { DailyQuests.init(context) }
     private var running = false
     private var spawned = 0
     private var timeLeft = 0
@@ -241,6 +243,7 @@ class GameBoard @JvmOverloads constructor(
             onTimeChanged?.invoke(timeLeft)
             if (timeLeft <= 0) {
                 stop()
+                DailyQuests.onGameFinished(points)
                 onGameFinished?.invoke()
                 return
             }
@@ -273,6 +276,7 @@ class GameBoard @JvmOverloads constructor(
             stop()
             removeAllViews()
             bugs.clear()
+            DailyQuests.onGameStarted()
             specialBugs.clear()
             spawnedBonuses.clear()
 
@@ -398,6 +402,7 @@ class GameBoard @JvmOverloads constructor(
                 val bug = specialBugs[i]
                 if (!bug.data.dead && bug.contains(event.x, event.y)) {
                     points += bug.data.points
+                    DailyQuests.onBugKilled(BugKind.GOLD_GLEB)
                     gameViewModel?.addPoints(bug.data.points)
                     bug.markAsDead()
                     specialBugs.removeAt(i)
@@ -414,6 +419,7 @@ class GameBoard @JvmOverloads constructor(
                     if (!bug.data.dead && bug.contains(event.x, event.y)) {
                         points += bug.data.points
                         gameViewModel?.addPoints(bug.data.points)
+                        DailyQuests.onBugKilled(BugKind.fromRes(bug.data.photoResId))
                         bug.markAsDead()
                         spawned--
                         bugs.removeAt(i)
@@ -437,6 +443,7 @@ class GameBoard @JvmOverloads constructor(
                     ) {
                         spawnedBonuses.removeAt(i)
                         removeView(bonus.view)
+                        DailyQuests.onBonusUsed()
                         bonus.activate()
                         hit = true
                         break
@@ -445,9 +452,11 @@ class GameBoard @JvmOverloads constructor(
             }
 
             if (!hit) {
+                DailyQuests.onMiss()
                 points -= 10000000 * (settings.userDifficulty + 1)
                 gameViewModel?.addPoints(-1 * 10000000  * (settings.userDifficulty + 1))
                 onScoreChanged?.invoke(points)
+
             }
             return true
         }
